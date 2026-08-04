@@ -24,24 +24,30 @@ class FinancialPlan(SQLModel, table=True):
 
     #Relacion el 'auto' al que pertenece este plan
     auto: "Auto" = Relationship(back_populates="planes")
+    discount_offer: bool = Field(default=False)
+    is_reserved: bool = Field(default=False)    
 
 
 class Auto(SQLModel, table=True):
     #NO nulos NO Nones
     id: str = Field(primary_key=True)
-    slug: str
+    url: str
     city: str
 
     #Datos necesarios para el negocio
-    price: int | None
     year: int 
     km: int 
 
     #Datos que pueden ser nulos o vacios
     gear: str | None = None
-    discount_offer: bool = Field(default=False)
-    is_reserved: bool = Field(default=False)    
     details: Optional[str] | None = None
+
+    #Detalles del auto
+    brand = str | None = None
+    model = str | None = None
+    verion = str | None = None
+    type = str | None = None
+    branch = str | None = None
 
     #Lista de planes financieros que pertenecen al auto
     planes: list[FinancialPlan] = Relationship(back_populates="auto")

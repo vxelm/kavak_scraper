@@ -125,4 +125,4 @@ def main(start: int, end: int) -> None:
 
 
 if __name__ == "__main__":
-    main(start=1, end=270)
+    main(start=1, end=20)

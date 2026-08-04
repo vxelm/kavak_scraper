@@ -119,7 +119,7 @@ def build_auto_data(car_id: str, c: Tag) -> Dict:
 
     return {
         "id":car_id,
-        "slug": c.get('href'),
+        "url": c.get('href'),
         "city": city,
         "price": price,
         "year": subtitle.get('year'),
