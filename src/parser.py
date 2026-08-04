@@ -110,6 +110,25 @@ def extract_banner(card: Tag, pattern: re.Pattern[str]) -> bool:
         banner = True
     return banner
 
+def build_auto_data(car_id: str, c: Tag) -> Dict:
+    price = extract_price(c, car_id)
+    city = extract_city(c, car_id)
+    subtitle = extract_subtitle(c, car_id)
+    hot_sale_flag = extract_banner(c, HOT_SALE_PATTERN)
+    is_reserved = extract_banner(c, RESERVED_PATTERN)
+
+    return {
+        "id":car_id,
+        "slug": c.get('href'),
+        "city": city,
+        "price": price,
+        "year": subtitle.get('year'),
+        "km": subtitle.get('km'),
+        "gear": subtitle.get('shift'),
+        "discount_offer": hot_sale_flag,
+        "is_reserved": is_reserved,
+        "details": subtitle.get('details')
+    }
 
 def main(htmls_path: List[str]) -> None:
     # Configurando logger
@@ -129,32 +148,21 @@ def main(htmls_path: List[str]) -> None:
             logger.info("%s tarjetas encontradas en el html: %s", len(cards), file)
             
             for c in cards:
-                car_id = c['data-testid'].replace('-', ' ').split()[-1]
+                test_id = c['data-testid']
+                car_id = test_id.replace('-', ' ').split()[-1]
+
+                if not car_id.isdigit():
+                    logger.warning("data-testid con formato inesperado: %r. Auto descartado", test_id)
+                    continue
                 
                 if car_id in id_set_autos:
                     continue    
 
                 id_set_autos.add(car_id)
 
-                slug = c['href']
-                price = extract_price(c, car_id)
-                city = extract_city(c, car_id)
-                subtitle = extract_subtitle(c, car_id)
-                hot_sale_flag = extract_banner(c, HOT_SALE_PATTERN)
-                is_reserved = extract_banner(c, RESERVED_PATTERN)
-
                 try:
                     auto_valido = Autokavak(
-                        id=car_id,
-                        slug=slug,
-                        city=city,
-                        price=price,
-                        year=subtitle.get('year'),
-                        km=subtitle.get('km'),
-                        gear=subtitle.get('shift'),
-                        discount_offer=hot_sale_flag,
-                        is_reserved=is_reserved,
-                        details=subtitle.get('details')
+                        **build_auto_data(car_id, c)
                     )
 
                     f.write(
