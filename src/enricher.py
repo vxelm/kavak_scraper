@@ -1,8 +1,10 @@
 from typing import Optional, Tuple, Dict, Set, List, Any
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import date
 from glob import glob
 
-from src.models import Auto, FinancialPlan
+from src.models import Auto, AutoSnapshot, FinancialPlan
+from src.schemas import AutoSnapshotIn, FinancialPlanIn
 from pydantic import ValidationError
 
 from src.logger import setup_logging
@@ -55,6 +57,13 @@ def get_minimum_upfront_amount(price: int) -> int:
     return int(price * 0.16)
 
 
+def round_money(value: Optional[float]) -> Optional[Decimal]:
+    """La API devuelve flotantes de hasta 13 decimales; las columnas son NUMERIC(14, 2)."""
+    if value is None:
+        return None
+    return Decimal(str(value)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
 def get_fresh_session() -> requests.Session:
     """Crea una sesion nueva, limpiando asi los headers y cookies"""
     s = requests.Session()
@@ -88,17 +97,17 @@ def api_requester(auto_id: str, slug: str, price: int, session: requests.Session
 
 
 def plan_info_extractor(plan: Dict, auto_id: str):
-    """Extrae mensualidaes, enganche, tasa y seguro del plan que se le pase."""
-    
-    info = {'plazo': None, 'enganche': None, 'tasa_interes': None, 'seguro': None}
+    """Extrae mensualidades, enganche, tasa y seguro del plan que se le pase."""
+
+    info = {'term_months': None, 'monthly_payment': None, 'interest_rate': None, 'insurance': None}
 
     try:
-        info['plazo'] = plan['installments']
-        info['enganche'] = plan['value']
-        info['tasa_interes'] = plan['rate']
+        info['term_months'] = plan['installments']
+        info['monthly_payment'] = plan['value']
+        info['interest_rate'] = round_money(plan['rate'])
 
         if plan['insurance']:
-            info['seguro'] = plan['insurance']['installmentAmount']
+            info['insurance'] = round_money(plan['insurance']['installmentAmount'])
 
     except (KeyError, TypeError) as e:
         logger.error("Sucedio un error extrayendo los planes del auto: %s. Error: %s", auto_id, e)
@@ -118,32 +127,36 @@ def upfront_info_extractor(inputData: Dict[str, Any], auto_id: str) -> Optional[
         return None
 
 
-def extract_financial_info(auto_id: str, paymentPlans: Dict[str, Any], inputData: Dict[str, Any], price: int) -> Optional[List]:
-    """Maneja plan_info_extractor() y upfront_info_extractor() 
-        para obtener la info de los planes y el enganche y devuelve todo en una lista de diccionarios."""
-
-    upfront_data =  upfront_info_extractor(inputData, auto_id)
-    if not upfront_data:
-        return []
-    
-    value, min_upfront_value, max_upfront_value = upfront_data
-
+def extract_financial_info(auto_id: str, paymentPlans: Dict[str, Any]) -> List[Dict]:
+    """Un diccionario por plan de financiamiento, con las columnas de la tabla financialplan."""
     return [
         {
-            'id_auto': auto_id,
-            'precio': price,
-            'tasa_servicio': round(float(price) * 0.05),
-
-            'plazo': plans_info['plazo'],
-            'mensualidad': plans_info['enganche'], 
-            'tasa_interes': plans_info['tasa_interes'], 
-            'seguro': plans_info['seguro'],
-            'enganche_simulado': value, 
-            'enganche_min': min_upfront_value, 
-            'enganche_max': max_upfront_value
+            'auto_id': auto_id,
+            'term_months': plans_info['term_months'],
+            'monthly_payment': plans_info['monthly_payment'],
+            'interest_rate': plans_info['interest_rate'],
+            'insurance': plans_info['insurance'],
         }
         for plan in paymentPlans
-        if (plans_info := plan_info_extractor(plan, auto_id)) and plans_info['plazo']]
+        if (plans_info := plan_info_extractor(plan, auto_id)) and plans_info['term_months']]
+
+
+def build_snapshot_data(car: Dict, inputData: Optional[Dict[str, Any]]) -> Dict:
+    """Arma las columnas de autosnapshot: lo que cambia captura a captura."""
+    price = car['price']
+    upfront_data = upfront_info_extractor(inputData, car['id']) if inputData else None
+    value, min_upfront, max_upfront = upfront_data if upfront_data else (None, None, None)
+
+    return {
+        'auto_id': car['id'],
+        'price': price,
+        'service_fee': round_money(float(price) * 0.05) if price else None,
+        'upfront_sim': round_money(value),
+        'upfront_min': round_money(min_upfront),
+        'upfront_max': round_money(max_upfront),
+        'discount_offer': car['discount_offer'],
+        'is_reserved': car['is_reserved'],
+    }
 
 
 def save_batch_to_db(batch_data: List, db_session: Session) -> None:
@@ -159,40 +172,46 @@ def save_batch_to_db(batch_data: List, db_session: Session) -> None:
 
 def load_financial_plan(car_id: str, plan: Dict) -> Optional[FinancialPlan]:
     """
-    Toma el diccionario crudo del JSON, intenta instanciar el plan financiero de SQLModel.
+    Valida el plan con FinancialPlanIn y devuelve el modelo de tabla.
     Si faltan datos o hay un error de validación, lo registra y devuelve None.
     """
     try:
-        new_plan = FinancialPlan(
-            **plan
-        )
-        return new_plan
+        validado = FinancialPlanIn(**plan)
+        return FinancialPlan(**validado.model_dump())
     except ValidationError as e:
         logger.warning("El auto con id: %s tiene los datos incompletos o corruptos: %s", car_id, e)
 
 
+def load_snapshot(car_id: str, snapshot: Dict) -> Optional[AutoSnapshot]:
+    """Valida la captura con AutoSnapshotIn y devuelve el modelo de tabla."""
+    try:
+        validado = AutoSnapshotIn(**snapshot)
+        return AutoSnapshot(**validado.model_dump())
+    except ValidationError as e:
+        logger.warning("La captura del auto %s tiene datos incompletos o corruptos: %s", car_id, e)
+
 
 def load_new_car(car: Dict) -> Optional[Auto]:
     """
-    Toma el diccionario crudo del JSON, intenta instanciar el plan financiero de SQLModel.
-    Si faltan datos o hay un error de validación, lo registra y devuelve None.
+    Toma el diccionario crudo del JSON y se queda solo con las columnas de la tabla auto.
+    Los detalles (brand, model, version, type, branch) llegan de la pagina de detalle,
+    que todavia no se scrapea, asi que quedan en None.
     """
     try:
-        new_car = Auto(
-            **car
-        )
-        return new_car
-    
-    except ValidationError as e:
-        logger.warning("El auto con id: %s tiene los datos incompletos o corruptos: %s", car['id'], e)
+        return Auto(**{k: v for k, v in car.items() if k in Auto.model_fields})
+    except (ValidationError, TypeError) as e:
+        logger.warning("El auto con id: %s tiene los datos incompletos o corruptos: %s", car.get('id'), e)
 
 
 def reconcile_auto_state(db_session: Session, car_temporal: Auto) -> Auto:
+    """Los datos que cambian con el tiempo viven en autosnapshot; aqui solo se refrescan
+    los atributos estaticos que Kavak puede corregir sobre un auto ya existente."""
     car_db = db_session.get(Auto, car_temporal.id)
     if car_db:
-        car_db.price = car_temporal.price
+        car_db.url = car_temporal.url
         car_db.km = car_temporal.km
-        car_db.discount_offer = car_temporal.discount_offer
+        car_db.city = car_temporal.city
+        car_db.details = car_temporal.details
 
         auto_oficial = car_db
     else: # Si el NO auto existe
@@ -222,7 +241,7 @@ def main():
                 time.sleep(2)
                 current_session = get_fresh_session()
 
-            # Checks data car integrity            
+            # Checks data car integrity
             car_json = json.loads(line)
             car_temporal = load_new_car(car_json)
             if not car_temporal:
@@ -231,19 +250,22 @@ def main():
             auto_oficial = reconcile_auto_state(db_session, car_temporal)
 
             # Idempotencia: revisamos si el auto ya ha sido procesado hoy
-            statement = select(FinancialPlan).where(
-                FinancialPlan.id_auto == auto_oficial.id,
-                FinancialPlan.fecha_captura == date.today()
+            statement = select(AutoSnapshot).where(
+                AutoSnapshot.auto_id == auto_oficial.id,
+                AutoSnapshot.captured_at == date.today()
             )
             if db_session.exec(statement).first():
                 continue
 
-            if auto_oficial.price:
+            inputData = None
+            planes_extraidos = []
+
+            if car_json['price']:
                 # Comenzamos la extraccion de datos financieros
-                logger.info("%s Extrayendo datos para el ID: %s, %s, %s", i, auto_oficial.id, auto_oficial.slug, auto_oficial.price)
+                logger.info("%s Extrayendo datos para el ID: %s, %s, %s", i, auto_oficial.id, auto_oficial.url, car_json['price'])
                 time.sleep(random.uniform(1.5, 4)) # Simulamos una demora antes de cada request a la API
-                response = api_requester(auto_oficial.id, auto_oficial.slug, auto_oficial.price, session=current_session)
-                
+                response = api_requester(auto_oficial.id, auto_oficial.url, car_json['price'], session=current_session)
+
                 if response is None:
                     logger.error("No se obtuvo respuesta del servidor en el auto con ID: %s", auto_oficial.id)
 
@@ -253,19 +275,25 @@ def main():
                         try:
                             paymentPlans = data_json['offers']['paymentPlan']['paymentOptions']['UPFRONT_VALUE']
                             inputData = data_json['offers']['inputData']
-
-                            planes_extraidos = extract_financial_info(auto_oficial.id, paymentPlans, inputData, auto_oficial.price)
-                            for plan in planes_extraidos:
-                                new_plan = load_financial_plan(auto_oficial.id, plan)
-                                auto_oficial.planes.append(new_plan)
+                            planes_extraidos = extract_financial_info(auto_oficial.id, paymentPlans)
 
                         except (KeyError, TypeError) as e:
                             logger.warning("No se encontro un llave para el carro: %s. Error: %s", auto_oficial.id, e)
 
-                    else: 
+                    else:
                         logger.warning("Auto no disponible: %s", auto_oficial.id)
 
+            snapshot = load_snapshot(auto_oficial.id, build_snapshot_data(car_json, inputData))
+            if not snapshot:
+                continue
+
+            # El orden importa: la FK de financialplan apunta a autosnapshot
             batch_buffer.append(auto_oficial)
+            batch_buffer.append(snapshot)
+            for plan in planes_extraidos:
+                new_plan = load_financial_plan(auto_oficial.id, plan)
+                if new_plan:
+                    batch_buffer.append(new_plan)
 
             if len(batch_buffer) >= BATCH_SIZE:
                 logger.info("Buffer lleno %s registros). Guardando batch...", len(batch_buffer))
