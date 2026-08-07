@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
 
-class Autokavak(BaseModel):
+class AutoCard(BaseModel):
     #NO nulos NO Nones
     id: str = Field(..., min_length=1, description="ID Unico del auto")
     url: str = Field(..., min_length=1)

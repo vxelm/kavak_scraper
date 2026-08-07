@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from bs4.element import Tag
 
 from src.logger import setup_logging
-from src.schemas import Autokavak
+from src.schemas import AutoCard
 from src import settings
 
 
@@ -161,19 +161,17 @@ def main(htmls_path: List[str]) -> None:
                 id_set_autos.add(car_id)
 
                 try:
-                    auto_valido = Autokavak(
+                    auto_valido = AutoCard(
                         **build_auto_data(car_id, c)
                     )
 
-                    f.write(
-                        auto_valido.model_dump_json() + '\n'
-                    )
-                    if len(id_set_autos) % 100 == 0:
-                        f.flush()
-
                 except ValidationError as e:
                     logger.error("Datos corruptos en auto %s en %s. Error: %s", car_id, file, e.errors())
+                    continue
 
+                f.write(auto_valido.model_dump_json() + '\n')
+                if len(id_set_autos) % 100 == 0:
+                    f.flush()
 
 
 if __name__ == '__main__':
