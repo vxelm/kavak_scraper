@@ -1,5 +1,6 @@
-from typing import Optional, Tuple, Dict, Set, List, Any
+from typing import Optional, Tuple, Dict, List, Any
 from decimal import Decimal, ROUND_HALF_UP
+from sqlalchemy.exc import SQLAlchemyError
 from datetime import date
 from glob import glob
 
@@ -18,7 +19,6 @@ import random
 import json
 import time
 import sys
-import os
 
 
 # Configurando logger
@@ -166,8 +166,9 @@ def save_batch_to_db(batch_data: List, db_session: Session) -> None:
     try:
         db_session.add_all(batch_data)
         db_session.commit()
-    except (KeyError, TypeError) as e:
-        logger.error("Error al intentar guardar los datos del batch: %s", e)
+    except SQLAlchemyError as e:
+        db_session.rollback()
+        logger.error("Fallo el guardado del batch (%s registros): %s", len(batch_data), e)
 
 
 def load_financial_plan(car_id: str, plan: Dict) -> Optional[FinancialPlan]:
