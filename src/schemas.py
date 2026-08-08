@@ -139,8 +139,9 @@ class DetailCard(BaseModel):
     price_cash_final: int | None = Field(..., gt=0)
     price_financed: int | None = Field(..., gt=0)
     price_financed_final: int | None = Field(..., gt=0)
-    promo_pct_cash: Decimal | None = Field(..., max_digits=5, decimal_places=2, ge=0, le=100)
-    promo_pct_financed: Decimal | None = Field(..., max_digits=5, decimal_places=2, ge=0, le=100)
+    #El feed manda la promocion como FRACCION (0.035212 = 3.52%), con 6 decimales.
+    promo_pct_cash: Decimal | None = Field(..., max_digits=8, decimal_places=6, ge=0, le=1)
+    promo_pct_financed: Decimal | None = Field(..., max_digits=8, decimal_places=6, ge=0, le=1)
     monthly_payment: Decimal | None = Field(..., max_digits=14, decimal_places=2, ge=0)
     financing_only: bool
 
