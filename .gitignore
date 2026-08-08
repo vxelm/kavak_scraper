@@ -4,6 +4,7 @@
 
 config/
 data/
+docs/
 logs/
 
 */__pycache__/
@@ -12,3 +13,4 @@ CLAUDE.md
 .vscode/
 .env
 .venv/
+docs/index.md

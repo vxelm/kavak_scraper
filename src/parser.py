@@ -113,7 +113,7 @@ def extract_banner(card: Tag, pattern: re.Pattern[str]) -> bool:
 
 
 def url_details_extraction(c: Tag):
-    keys = ['brand', 'model', 'version', 'type', 'year_url']
+    keys = ['brand', 'model', 'version', 'type', 'year_from_url']
     car_url_name = c.get('href').strip().split('/')[-1]
     car_details = car_url_name.split('-')
 
@@ -135,7 +135,7 @@ def build_auto_data(car_id: str, c: Tag) -> Dict:
         "model": car_details.get('model'),
         "version": car_details.get('version'),
         "type": car_details.get('type'),
-        "year_from_url": int(car_details.get('year_url')),
+        "year_from_url": car_details.get('year_from_url'),
         "year": subtitle.get('year'),
         "km": subtitle.get('km'),
         "gear": subtitle.get('shift'),

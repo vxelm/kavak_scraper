@@ -12,6 +12,7 @@ Pipeline ETL para extraer, parsear y enriquecer datos de vehículos seminuevos d
 | [Base de datos](database.md) | Esquema de tablas y modelo de datos |
 | [Módulos](modules.md) | Referencia de cada módulo en `src/` |
 | [Notebooks de análisis](notebooks.md) | Guía de los notebooks de análisis y ML |
+| [Cobertura del catálogo](cobertura-del-catalogo.md) | Investigación 2026-08-08: páginas vacías y brecha entre el contador de Kavak y el inventario real |
 
 ## Visión general
 
