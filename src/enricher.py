@@ -39,7 +39,7 @@ BATCH_SIZE = 60 # 6 Registros de planes por cada 10 autos
 # Configuracion
 def get_raw_json_path() -> Optional[str]:
     """Retorna el ultimo archivo json en el directorio de datos crudos"""
-    JSON_FILES = glob(f"{settings.RAW_JSON_DIR}/*.jsonl")
+    JSON_FILES = glob(f"{settings.LISTING_JSON_DIR}/*.jsonl")
     JSON_FILES.sort()
     
     try:

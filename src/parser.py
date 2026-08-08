@@ -153,7 +153,7 @@ def main(htmls_path: List[str]) -> None:
     # Si no se le pasa un archivo json, tomara el ultimo
     date_filename = get_date_filename(htmls_path[0])
     filename = date_filename + ".jsonl"
-    json_raw_path = settings.RAW_JSON_DIR / filename
+    json_raw_path = settings.LISTING_JSON_DIR / filename
 
     with open(json_raw_path, 'w', encoding='utf-8') as f:
         id_set_autos = set()
@@ -191,7 +191,7 @@ def main(htmls_path: List[str]) -> None:
 
 
 if __name__ == '__main__':
-    directories = glob(f'{settings.RAW_HTML_DIR}/*/', recursive=False)
+    directories = glob(f'{settings.LISTING_HTML_DIR}/*/', recursive=False)
     
     if not directories:
         logger.warning("No se encontraron carpetas en la ruta.")

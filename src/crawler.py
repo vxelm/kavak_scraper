@@ -100,7 +100,7 @@ def process_page_workflow(page_num: int, save_dir: Path) -> None:
 def main(start: int, end: int) -> None:
     # Configuracion
     TIMESTAMP = datetime.now().strftime('%Y_%m_%d-%Hh_%Mm')
-    save_dir = settings.RAW_HTML_DIR / TIMESTAMP
+    save_dir = settings.LISTING_HTML_DIR / TIMESTAMP
     save_dir.mkdir(parents=True, exist_ok=True)
 
     # Configurando logger

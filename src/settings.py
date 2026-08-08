@@ -17,12 +17,22 @@ PROCESSED_JSON_DIR = PROCESSED_DATA / "json"
 LOGGING_DIR  = BASE_DIR / "logs"
 FINANCIAL_DATA_DIR = PROCESSED_DATA / "csv" / "financial_data"
 
+LISTING_HTML_DIR = RAW_HTML_DIR / "listing"
+LISTING_JSON_DIR = RAW_JSON_DIR / "listing"
+
+DETAIL_HTML_DIR = RAW_HTML_DIR / "detail"
+DETAIL_JSON_DIR = RAW_JSON_DIR / "detail"
+
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 RAW_HTML_DIR.mkdir(parents=True, exist_ok=True)
 PROCESSED_JSON_DIR.mkdir(parents=True, exist_ok=True)
 RAW_JSON_DIR.mkdir(parents=True, exist_ok=True)
 LOGGING_DIR.mkdir(parents=True, exist_ok=True)
 FINANCIAL_DATA_DIR.mkdir(parents=True, exist_ok=True)
+LISTING_HTML_DIR.mkdir(parents=True, exist_ok=True)
+LISTING_JSON_DIR.mkdir(parents=True, exist_ok=True)
+DETAIL_HTML_DIR.mkdir(parents=True, exist_ok=True)
+DETAIL_JSON_DIR.mkdir(parents=True, exist_ok=True)
 
 BASE_URL = "https://www.kavak.com/mx/seminuevos"
 MAX_WORKERS = 3
