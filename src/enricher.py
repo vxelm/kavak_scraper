@@ -5,7 +5,7 @@ from datetime import date
 from glob import glob
 
 from src.models import Auto, AutoSnapshot, FinancialPlan
-from src.schemas import AutoSnapshotIn, FinancialPlanIn
+from src.schemas import AutoSnapshotIn, FinancialPlanIn, AutoCard
 from pydantic import ValidationError
 
 from src.logger import setup_logging
@@ -192,15 +192,13 @@ def load_snapshot(car_id: str, snapshot: Dict) -> Optional[AutoSnapshot]:
         logger.warning("La captura del auto %s tiene datos incompletos o corruptos: %s", car_id, e)
 
 
-def load_new_car(car: Dict) -> Optional[Auto]:
-    """
-    Toma el diccionario crudo del JSON y se queda solo con las columnas de la tabla auto.
-    Los detalles (brand, model, version, type, branch) llegan de la pagina de detalle,
-    que todavia no se scrapea, asi que quedan en None.
-    """
+def load_new_car(car: Dict) -> Optional[AutoCard]:
+    """Valida la linea del JSONL con el AutoCard mismo que uso parser para escribirlo, 
+    y devuelve un modelo de tabla con las columnas desempaquetadas."""
     try:
-        return Auto(**{k: v for k, v in car.items() if k in Auto.model_fields})
-    except (ValidationError, TypeError) as e:
+        valid_car = AutoCard(**car)
+        return Auto(**{k: v for k, v in valid_car.model_dump().items if k in Auto.model_fields})
+    except ValidationError as e:
         logger.warning("El auto con id: %s tiene los datos incompletos o corruptos: %s", car.get('id'), e)
 
 
@@ -244,7 +242,7 @@ def main():
 
             # Checks data car integrity
             car_json = json.loads(line)
-            car_temporal = load_new_car(car_json)
+            car_temporal = auto_card_validation(car_json)
             if not car_temporal:
                 continue
 
