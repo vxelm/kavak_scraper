@@ -4,6 +4,7 @@ import re
 from glob import glob
 
 from typing import List, Dict, Optional
+from itertools import zip_longest
 from datetime import datetime
 from bs4 import BeautifulSoup
 from pydantic import ValidationError
@@ -110,24 +111,39 @@ def extract_banner(card: Tag, pattern: re.Pattern[str]) -> bool:
         banner = True
     return banner
 
+
+def url_details_extraction(c: Tag):
+    keys = ['brand', 'model', 'version', 'type', 'year_url']
+    car_url_name = c.get('href').strip().split('/')[-1]
+    car_details = car_url_name.split('-')
+
+    return dict(zip_longest(keys, car_details, fillvalue=None))
+
+
 def build_auto_data(car_id: str, c: Tag) -> Dict:
     price = extract_price(c, car_id)
     city = extract_city(c, car_id)
     subtitle = extract_subtitle(c, car_id)
     hot_sale_flag = extract_banner(c, HOT_SALE_PATTERN)
     is_reserved = extract_banner(c, RESERVED_PATTERN)
+    car_details = url_details_extraction(c)
 
     return {
         "id":car_id,
         "url": c.get('href'),
-        "city": city,
-        "price": price,
+        "brand": car_details.get('brand'),
+        "model": car_details.get('model'),
+        "version": car_details.get('version'),
+        "type": car_details.get('type'),
+        "year_url": car_details.get('year_url'),
         "year": subtitle.get('year'),
         "km": subtitle.get('km'),
         "gear": subtitle.get('shift'),
+        "details": subtitle.get('details'),
+        "city": city,
+        "price": price,
         "discount_offer": hot_sale_flag,
-        "is_reserved": is_reserved,
-        "details": subtitle.get('details')
+        "is_reserved": is_reserved
     }
 
 def main(htmls_path: List[str]) -> None:

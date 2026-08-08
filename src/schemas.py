@@ -2,34 +2,29 @@ from pydantic import BaseModel, Field
 from decimal import Decimal
 from datetime import datetime
 
-class AutoBase(BaseModel):
-    #NO nulos NO Nones
+class AutoCard(BaseModel):
+    #Identidad
     id: str = Field(..., min_length=1, description="ID Unico del auto")
     url: str = Field(..., min_length=1)
 
-    year: int = Field(..., ge=2000, le=datetime.now().year + 1, description="Anio logico del vehiculo")
-    km: int = Field(..., ge=0, description="Kilometraje no puede ser negativo")
-
-    #Datos que pueden ser nulos
-    city: str | None
-    gear: str | None
-    details: str | None
-
-
-class AutoCard(AutoBase):
-    #Datos necesarios para el negocio
-    price: int | None = Field(..., gt=0, description="El precio debe ser mayor a 0 o ser Null")
-    discount_offer: bool
-    is_reserved: bool
-    
-
-class AutoIn(AutoBase):
-    #Detalles del auto
+    #Taxonomia derivada de la URL
     brand: str | None
     model: str | None
     version: str | None
     type: str | None
-    branch:  str | None
+    year_url: str | None
+
+    #Atributos del auto
+    year: int = Field(..., ge=2000, le=datetime.now().year + 1, description="Anio logico del vehiculo")
+    km: int = Field(..., ge=0, description="Kilometraje no puede ser negativo")
+    gear: str | None
+    details: str | None
+    city: str | None
+
+    #Estado comercial
+    price: int | None = Field(..., gt=0, description="El precio debe ser mayor a 0 o ser Null")
+    discount_offer: bool
+    is_reserved: bool
 
 
 class AutoSnapshotIn(BaseModel):
