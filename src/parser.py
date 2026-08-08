@@ -135,7 +135,7 @@ def build_auto_data(car_id: str, c: Tag) -> Dict:
         "model": car_details.get('model'),
         "version": car_details.get('version'),
         "type": car_details.get('type'),
-        "year_url": car_details.get('year_url'),
+        "year_from_url": int(car_details.get('year_url')),
         "year": subtitle.get('year'),
         "km": subtitle.get('km'),
         "gear": subtitle.get('shift'),

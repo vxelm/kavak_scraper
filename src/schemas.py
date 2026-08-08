@@ -12,7 +12,7 @@ class AutoCard(BaseModel):
     model: str | None
     version: str | None
     type: str | None
-    year_url: str | None
+    year_from_url: int | None
 
     #Atributos del auto
     year: int = Field(..., ge=2000, le=datetime.now().year + 1, description="Anio logico del vehiculo")
