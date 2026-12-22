@@ -197,7 +197,7 @@ def load_new_car(car: Dict) -> Optional[AutoCard]:
     y devuelve un modelo de tabla con las columnas desempaquetadas."""
     try:
         valid_car = AutoCard(**car)
-        return Auto(**{k: v for k, v in valid_car.model_dump().items if k in Auto.model_fields})
+        return Auto(**{k: v for k, v in valid_car.model_dump().items() if k in Auto.model_fields})
     except ValidationError as e:
         logger.warning("El auto con id: %s tiene los datos incompletos o corruptos: %s", car.get('id'), e)
 
@@ -242,7 +242,7 @@ def main():
 
             # Checks data car integrity
             car_json = json.loads(line)
-            car_temporal = auto_card_validation(car_json)
+            car_temporal = load_new_car(car_json)
             if not car_temporal:
                 continue
 
