@@ -19,8 +19,8 @@ from src import settings
 SPAN_PRICE_PATTERN = re.compile(".*amount__large__price.*")
 FOOTER_PATTERN = re.compile(".*product_cardProduct__footerInfo.*")
 SUBTITLE_PATTERN = re.compile(".*Product__subtitle.*")
-HOT_SALE_PATTERN = re.compile("Precio imbatible")
 RESERVED_PATTERN = re.compile("Apartado")
+SPAN_HOT_SALE_PATTERN = re.compile(".*cardProduct__price__.*")
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +111,10 @@ def extract_banner(card: Tag, pattern: re.Pattern[str]) -> bool:
         banner = True
     return banner
 
+def extract_discount_offer(card: Tag) -> bool:
+    """Extraccion de oferta"""
+    banner_tag = card.find(class_=SPAN_HOT_SALE_PATTERN)
+    return True if banner_tag else False
 
 def url_details_extraction(c: Tag):
     keys = ['brand', 'model', 'version', 'type', 'year_from_url']
@@ -124,7 +128,7 @@ def build_auto_data(car_id: str, c: Tag) -> Dict:
     price = extract_price(c, car_id)
     city = extract_city(c, car_id)
     subtitle = extract_subtitle(c, car_id)
-    hot_sale_flag = extract_banner(c, HOT_SALE_PATTERN)
+    hot_sale_flag = extract_discount_offer(c)
     is_reserved = extract_banner(c, RESERVED_PATTERN)
     car_details = url_details_extraction(c)
 
