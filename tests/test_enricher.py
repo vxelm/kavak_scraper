@@ -1,6 +1,7 @@
 import pytest
+import requests
 from decimal import Decimal
-from src.enricher import get_minimum_upfront_amount, round_money, plan_info_extractor, upfront_info_extractor, extract_financial_info, build_snapshot_data
+from src.enricher import get_minimum_upfront_amount, round_money, plan_info_extractor, upfront_info_extractor, extract_financial_info, build_snapshot_data, api_requester
 
 def test_get_minimum_upfront_amount():
     price = 100
@@ -74,3 +75,36 @@ def test_build_snapshot_data_sin_api():
             'is_reserved': False,
         }
     assert build_snapshot_data(car=car, inputData=inputData) == expected
+
+def test_api_requester_fail(monkeypatch: pytest.MonkeyPatch):
+    def get_false(*args, **kwargs):
+        raise requests.exceptions.ConnectionError("No Connection")
+
+    session = requests.Session()
+    monkeypatch.setattr(session, "get", get_false)
+
+    result = api_requester(auto_id="000000", slug="https://auto.com", price=100000, session=session)
+    assert result is None
+
+
+def test_api_requester_timeout(monkeypatch: pytest.MonkeyPatch):
+    def get_timeout(*args, **kwargs):
+        raise requests.exceptions.Timeout
+
+    session = requests.Session()
+    monkeypatch.setattr(session, "get", get_timeout)
+
+    result = api_requester(auto_id="000000", slug="https://auto.com", price=100000, session=session)
+    assert result is None
+
+def test_api_requester_429(monkeypatch: pytest.MonkeyPatch):
+    def get_429(*args, **kwargs):
+        response = requests.Response()
+        response.status_code = 429
+        return response
+
+    session = requests.Session()
+    monkeypatch.setattr(session, "get", get_429)
+
+    result = api_requester(auto_id="000000", slug="https://auto.com", price=100000, session=session)
+    assert result is None
