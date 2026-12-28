@@ -1,6 +1,9 @@
 from src.parser import get_cards, read_html
+from src.settings import build_url_db
+from sqlmodel import Session, SQLModel, create_engine
 from pathlib import Path
 
+import src.models
 import json
 import pytest
 
@@ -15,3 +18,19 @@ def api_plan():
     with open(json_file, 'r') as f:
         data = json.load(f)
     return data
+
+@pytest.fixture
+def db_session():
+    url = build_url_db().set(database="kavak_test")
+    assert url.database == "kavak_test"
+
+    engine = create_engine(url=url)
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        yield session
+
+    SQLModel.metadata.drop_all(engine)
+    engine.dispose()
+
+
