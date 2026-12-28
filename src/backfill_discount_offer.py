@@ -2,7 +2,10 @@ from pathlib import Path
 from datetime import date
 from src.models import AutoSnapshot
 from sqlmodel import Session, select, col
+from src.database import get_engine
 from src.parser import read_html, get_cards, extract_discount_offer
+
+import argparse
 
 
 def get_html_list(html_dir: Path) -> list[Path]:
@@ -29,3 +32,24 @@ def find_rows_to_fix(db_session: Session, captured_at: date, ids: set[str]) -> l
         col(AutoSnapshot.discount_offer).is_(False)
     )
     return db_session.exec(statement=stmt).all()
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Corrige discount_offer desde el HTML guardado.")
+    parser.add_argument("--date", type=date.fromisoformat, required=True)
+    parser.add_argument("--html-dir", type=Path, required=True)
+    return parser.parse_args()
+
+def main():
+    args = parse_args()
+    capture_at = args.date
+    html_dir = args.html_dir
+
+    html_list = get_html_list(html_dir=html_dir)
+    ids = get_discounted_ids(html_list=html_list)
+    with Session(get_engine()) as session:
+        rows_to_fix = find_rows_to_fix(db_session=session, captured_at=capture_at, ids=ids)
+        print(f"DRY RUN {capture_at}: {len(rows_to_fix)} filas por corregir")
+
+
+if __name__ == '__main__':
+    main()
