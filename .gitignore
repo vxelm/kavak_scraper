@@ -14,3 +14,4 @@ CLAUDE.md
 .env
 .venv/
 docs/index.md
+.coverage

@@ -1,6 +1,6 @@
 from typing import Optional, Tuple, Dict, List, Any
 from decimal import Decimal, ROUND_HALF_UP
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError, DataError
 from datetime import date
 from glob import glob
 
@@ -164,8 +164,14 @@ def save_batch_to_db(batch_data: List, db_session: Session) -> None:
     if not batch_data:
         return
     try:
-        db_session.add_all(batch_data)
+        for record in batch_data:
+            try:
+                with db_session.begin_nested():
+                    db_session.add(record)
+            except (IntegrityError, DataError) as e:
+                logger.warning("Registro descartado: %s", e.orig)
         db_session.commit()
+        
     except SQLAlchemyError as e:
         db_session.rollback()
         logger.error("Fallo el guardado del batch (%s registros): %s", len(batch_data), e)
@@ -213,7 +219,7 @@ def reconcile_auto_state(db_session: Session, car_temporal: Auto) -> Auto:
         car_db.details = car_temporal.details
 
         auto_oficial = car_db
-    else: # Si el NO auto existe
+    else: # Si el auto NO existe
         auto_oficial = car_temporal
 
     return auto_oficial
