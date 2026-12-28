@@ -1,4 +1,7 @@
 from pathlib import Path
+from datetime import date
+from src.models import AutoSnapshot
+from sqlmodel import Session, select, col
 from src.parser import read_html, get_cards, extract_discount_offer
 
 
@@ -18,3 +21,11 @@ def get_discounted_ids(html_list: list) -> set:
             if extract_discount_offer(card=card):
                 ids.add(car_id)
     return ids
+
+def find_rows_to_fix(db_session: Session, captured_at: date, ids: set[str]) -> list[AutoSnapshot]:
+    stmt = select(AutoSnapshot).where(
+        AutoSnapshot.captured_at==captured_at, 
+        col(AutoSnapshot.auto_id).in_(ids), 
+        col(AutoSnapshot.discount_offer).is_(False)
+    )
+    return db_session.exec(statement=stmt).all()
