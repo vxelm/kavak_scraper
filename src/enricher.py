@@ -138,7 +138,7 @@ def extract_financial_info(auto_id: str, paymentPlans: Dict[str, Any]) -> List[D
             'insurance': plans_info['insurance'],
         }
         for plan in paymentPlans
-        if (plans_info := plan_info_extractor(plan, auto_id)) and plans_info['term_months']]
+        if plan.get("enabled", True) and (plans_info := plan_info_extractor(plan, auto_id)) and plans_info['term_months']]
 
 
 def build_snapshot_data(car: Dict, inputData: Optional[Dict[str, Any]]) -> Dict:

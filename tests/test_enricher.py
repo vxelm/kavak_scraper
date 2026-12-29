@@ -108,3 +108,7 @@ def test_api_requester_429(monkeypatch: pytest.MonkeyPatch):
 
     result = api_requester(auto_id="000000", slug="https://auto.com", price=100000, session=session)
     assert result is None
+
+def test_extract_financial_info_plan_no_available():
+    plan = {"enabled": False, "installments": 12, "installmentsPeriod": "12 Meses"}
+    assert extract_financial_info(auto_id="000000", paymentPlans=[plan]) == []
