@@ -72,7 +72,14 @@ def get_fresh_session() -> requests.Session:
     s.headers.update({'User-Agent': ua})
     return s
 
-
+def needs_api(price: Optional[int], previous: Optional[AutoSnapshot]) -> bool:
+    """Decide si hay que pedir los planes o se pueden copiar de la captura anterior"""
+    if price is None: return False
+    if previous is None: return True
+    if previous.price != price: return True
+    if previous.upfront_min is None: return True
+    return False
+    
 def api_requester(auto_id: str, slug: str, price: int, session: requests.Session) -> Optional[requests.Response]:
     """Realiza las peticiones a la API Financiera de Kavak para obtener los distintos planes de financiamiento."""
     api_url = f"{FINANCIAL_API}/{auto_id}"

@@ -1,7 +1,8 @@
 import pytest
 import requests
 from decimal import Decimal
-from src.enricher import get_minimum_upfront_amount, round_money, plan_info_extractor, upfront_info_extractor, extract_financial_info, build_snapshot_data, api_requester
+from src.enricher import get_minimum_upfront_amount, round_money, plan_info_extractor, upfront_info_extractor, extract_financial_info, build_snapshot_data, api_requester, needs_api
+from tests.helpers import create_snapshot
 
 def test_get_minimum_upfront_amount():
     price = 100
@@ -112,3 +113,13 @@ def test_api_requester_429(monkeypatch: pytest.MonkeyPatch):
 def test_extract_financial_info_plan_no_available():
     plan = {"enabled": False, "installments": 12, "installmentsPeriod": "12 Meses"}
     assert extract_financial_info(auto_id="000000", paymentPlans=[plan]) == []
+
+@pytest.mark.parametrize("price, previous ,expeted", [
+    (None,   create_snapshot(price=100000), False),
+    (200000, None, True),
+    (200000, create_snapshot(price=300000), True),
+    (100000, create_snapshot(price=None, upfront_min=None), True),
+    (100000, create_snapshot(price=100000, upfront_min=None), True),
+    (100000, create_snapshot(price=100000), False),])
+def test_needs_api(price, previous, expeted):
+    assert needs_api(price=price, previous=previous) == expeted
