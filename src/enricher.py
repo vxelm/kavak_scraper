@@ -291,8 +291,10 @@ def main():
 
             inputData = None
             planes_extraidos = []
+            plans_observed_at = None
+            previous = get_previous_snapshot(db_session=db_session, auto_id=auto_oficial.id, before=date.today())
 
-            if car_json['price']:
+            if needs_api(car_json['price'], previous):
                 # Comenzamos la extraccion de datos financieros
                 logger.info("%s Extrayendo datos para el ID: %s, %s, %s", i, auto_oficial.id, auto_oficial.url, car_json['price'])
                 time.sleep(random.uniform(1.5, 4)) # Simulamos una demora antes de cada request a la API
@@ -308,6 +310,7 @@ def main():
                             paymentPlans = data_json['offers']['paymentPlan']['paymentOptions']['UPFRONT_VALUE']
                             inputData = data_json['offers']['inputData']
                             planes_extraidos = extract_financial_info(auto_oficial.id, paymentPlans)
+                            plans_observed_at = date.today()                            
 
                         except (KeyError, TypeError) as e:
                             logger.warning("No se encontro un llave para el carro: %s. Error: %s", auto_oficial.id, e)
@@ -315,9 +318,18 @@ def main():
                     else:
                         logger.warning("Auto no disponible: %s", auto_oficial.id)
 
+            elif car_json['price']:
+                inputData, planes_extraidos = copy_previous_plan(db_session=db_session, previous=previous)
+                plans_observed_at = previous.plans_observed_at
+
             snapshot = load_snapshot(auto_oficial.id, build_snapshot_data(car_json, inputData))
             if not snapshot:
                 continue
+            snapshot.plans_observed_at = plans_observed_at
+
+            # snapshot = load_snapshot(auto_oficial.id, build_snapshot_data(car_json, inputData))
+            # if not snapshot:
+            #     continue
 
             # El orden importa: la FK de financialplan apunta a autosnapshot
             batch_buffer.append(auto_oficial)
