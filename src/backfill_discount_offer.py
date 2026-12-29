@@ -39,6 +39,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--html-dir", type=Path, required=True)
     return parser.parse_args()
 
+def fix_rows(db_session: Session, rows: list[AutoSnapshot]) -> int:
+    """Marca las capturas con descuento y devuelve cuantas cambio"""
+    for row in rows:
+        row.discount_offer = True
+    db_session.commit()
+    return len(rows)
+
 def main():
     args = parse_args()
     capture_at = args.date
