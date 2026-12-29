@@ -56,4 +56,6 @@ class AutoSnapshot(SQLModel, table=True):
     discount_offer: bool
     is_reserved: bool
 
+    plans_observed_at: date | None = None # Cuando la API respondio, si es menor a capture_at es una copia.
+
 
