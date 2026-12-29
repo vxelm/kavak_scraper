@@ -19,9 +19,9 @@ def create_auto(id="911911", km=150000):
             branch=None)
 
 
-def create_snapshot(auto_id="911911", price=2500000, upfront_min=20000):
+def create_snapshot(auto_id="911911", price=2500000, upfront_min=20000, captured_at=date(2026, 12, 28)):
     return AutoSnapshot(
-        captured_at=date(2026, 12, 28),
+        captured_at=captured_at,
         auto_id=auto_id,
         price=price,
         upfront_min=upfront_min,

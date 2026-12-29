@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from src.logger import setup_logging
 from src.database import get_engine, create_db_n_tables
-from sqlmodel import Session, select
+from sqlmodel import Session, select, col
 from src import settings
 
 import requests
@@ -71,6 +71,10 @@ def get_fresh_session() -> requests.Session:
     ua = random.choice(settings.USER_AGENTS)
     s.headers.update({'User-Agent': ua})
     return s
+
+def get_previous_snapshot(db_session: Session, auto_id: str, before: date) -> Optional[AutoSnapshot]:
+    stmt = select(AutoSnapshot).where(AutoSnapshot.auto_id == auto_id, col(AutoSnapshot.captured_at) < before).order_by(col(AutoSnapshot.captured_at).desc())
+    return db_session.exec(statement=stmt).first()
 
 def needs_api(price: Optional[int], previous: Optional[AutoSnapshot]) -> bool:
     """Decide si hay que pedir los planes o se pueden copiar de la captura anterior"""
