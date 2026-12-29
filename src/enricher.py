@@ -76,6 +76,22 @@ def get_previous_snapshot(db_session: Session, auto_id: str, before: date) -> Op
     stmt = select(AutoSnapshot).where(AutoSnapshot.auto_id == auto_id, col(AutoSnapshot.captured_at) < before).order_by(col(AutoSnapshot.captured_at).desc())
     return db_session.exec(statement=stmt).first()
 
+def copy_previous_plan(db_session: Session, previous: AutoSnapshot) -> tuple[Dict, List[Dict]]:
+    input_data = {
+        'value': previous.upfront_sim,
+        'min': previous.upfront_min,
+        'max': previous.upfront_max,
+    }
+
+    stmt = select(FinancialPlan).where(
+        col(FinancialPlan.auto_id) == previous.auto_id,
+        col(FinancialPlan.captured_at) == previous.captured_at,
+        col(FinancialPlan.monthly_payment).is_not(None)
+    )
+    plans = db_session.exec(statement=stmt).all()
+    return input_data, [plan.model_dump(exclude={'captured_at'}) for plan in plans]
+
+
 def needs_api(price: Optional[int], previous: Optional[AutoSnapshot]) -> bool:
     """Decide si hay que pedir los planes o se pueden copiar de la captura anterior"""
     if price is None: return False
