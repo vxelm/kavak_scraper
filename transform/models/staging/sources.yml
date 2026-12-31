@@ -1,0 +1,14 @@
+sources:
+  - name: kavak
+    schema: public
+    tables:
+      - name: auto
+        description: >
+          One row per car, holds static data such as brand, model, year, city
+      - name: autosnapshot
+        description: >
+          One row per car and capture date, holds what changes over time: price, upfront and discount, 
+          field plans_observed_at older than capture_at are copies
+      - name: financialplan
+        description: >
+          One row per car, capture date and loan term, cars without price have no plans
