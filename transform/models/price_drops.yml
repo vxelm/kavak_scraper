@@ -1,0 +1,7 @@
+models:
+  - name: price_drops
+    columns:
+      - name: auto_id
+        data_tests:
+          - unique
+          - not_null
