@@ -1,0 +1,15 @@
+models:
+  - name: stg_kavak__autos
+    columns:
+      - name: auto_id
+        data_tests:
+          - unique
+          - not_null
+  - name: stg_kavak__autosnapshot
+    columns:
+      - name: auto_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_kavak__autos')
+                field: auto_id
